@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aismel del Valle · Centro de Control</title>
+<meta name="description" content="Técnico IT · Sistemas, Desarrollo & Seguridad. CV interactivo en forma de sala de control de seguridad.">
+<meta property="og:title" content="Aismel del Valle · Centro de Control">
+<meta property="og:description" content="Técnico IT · Sistemas, Desarrollo & Seguridad. Entra en la sala de control y revisa el perfil.">
+<meta property="og:image" content="https://aismelva.github.io/assets/foto.png">
+<meta property="og:url" content="https://aismelva.github.io/">
+<meta name="theme-color" content="#05080f">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05080f; --panel:#0b1220; --panel-2:#0f1829; --line:#1c2a44; --line-2:#26385a;
+  --ink:#e2e8f0; --muted:#8193b2; --dim:#4b5d7e;
+  --ok:#22c55e; --ok-soft:rgba(34,197,94,.14); --warn:#f59e0b; --alarm:#ef4444; --info:#38bdf8;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.5;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:var(--info)}
+.mono{font-family:var(--mono)}
+
+/* ---------- Boot ---------- */
+#boot{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .box{width:min(460px,90vw);font-family:var(--mono);font-size:13px;color:var(--muted)}
+#boot .logo{font-size:12px;letter-spacing:.3em;color:var(--ok);margin-bottom:18px}
+#boot .row{display:flex;justify-content:space-between;opacity:0;transform:translateY(4px);transition:.25s}
+#boot .row.in{opacity:1;transform:none}
+#boot .row b{color:var(--ok);font-weight:500}
+#boot .bar{height:3px;background:var(--line);margin-top:18px;border-radius:3px;overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width 1.9s linear}
+#boot .skip{margin-top:14px;font-size:11px;color:var(--dim)}
+
+/* ---------- Layout ---------- */
+.app{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh}
+.topbar{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b1220,#070b14);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}
+.brand .hex{width:26px;height:26px;display:grid;place-items:center;background:var(--ok-soft);border:1px solid var(--ok);color:var(--ok);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);font-size:11px;font-family:var(--mono)}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.08em;font-family:var(--mono)}
+.status{display:flex;gap:14px;margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);align-items:center}
+.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:6px;vertical-align:1px}
+.led.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.led.blink{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.btn{border:1px solid var(--line-2);background:var(--panel-2);padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;display:inline-flex;gap:8px;align-items:center;transition:.15s}
+.btn:hover{border-color:var(--ok);color:#fff}
+.btn.primary{background:var(--ok);border-color:var(--ok);color:#03140a}
+.btn.primary:hover{filter:brightness(1.1);color:#03140a}
+
+.grid{display:grid;grid-template-columns:300px 1fr 330px;gap:14px;padding:14px 18px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel>h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.panel>h3 span{color:var(--dim)}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0}
+
+/* ---------- Operator card ---------- */
+.op{padding:14px;display:flex;gap:12px;align-items:center}
+.op .ph{width:62px;height:62px;border-radius:10px;overflow:hidden;position:relative;flex:none;border:1px solid var(--line-2)}
+.op .ph img{width:100%;height:100%;object-fit:cover}
+.op .ph::after{content:"";position:absolute;inset:8px 10px 14px;border:1.5px solid var(--ok);border-radius:3px;animation:lock 2.4s ease-in-out infinite}
+@keyframes lock{0%,100%{inset:8px 10px 14px}50%{inset:6px 8px 12px}}
+.op h1{font-size:18px;line-height:1.15;font-weight:800}
+.op p{font-size:12px;color:var(--muted)}
+.op .match{font-family:var(--mono);font-size:10.5px;color:var(--ok);margin-top:3px}
+
+/* ---------- Map ---------- */
+.map{position:relative;padding:8px}
+.map svg{width:100%;height:auto;display:block}
+.site{cursor:pointer}
+.site circle.pulse{animation:pulse 2.2s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.site:hover text{fill:#fff}
+.maplegend{font-family:var(--mono);font-size:10.5px;color:var(--muted);padding:0 14px 12px;display:grid;gap:4px}
+.maplegend button{text-align:left;display:flex;justify-content:space-between;padding:4px 6px;border-radius:6px}
+.maplegend button:hover{background:var(--panel-2);color:var(--ink)}
+
+/* ---------- Procedure ---------- */
+.proc{padding:10px 14px 14px;display:grid;gap:7px}
+.step{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted)}
+.step i{width:18px;height:18px;border-radius:5px;border:1px solid var(--line-2);display:grid;place-items:center;font-style:normal;font-size:11px;flex:none;transition:.2s}
+.step.done{color:var(--ink)}
+.step.done i{background:var(--ok);border-color:var(--ok);color:#03140a}
+.proc .progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.proc .progress b{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.proc .cta{margin-top:6px;display:none}
+.proc .cta.show{display:flex}
+
+/* ---------- Video wall ---------- */
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;align-content:start}
+.cam{position:relative;aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:#02050b;border:1px solid var(--line);text-align:left;transition:border-color .2s,transform .2s}
+.cam:hover{border-color:var(--ok);transform:translateY(-2px)}
+.cam.alarm{border-color:var(--alarm);animation:alarmb 1s infinite}
+@keyframes alarmb{50%{box-shadow:0 0 0 3px rgba(239,68,68,.25)}}
+.cam .feed{position:absolute;inset:0;padding:30px 12px 24px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.cam .feed .big{font-size:clamp(18px,2.1vw,28px);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.cam .feed .sub{font-size:12px;color:var(--muted)}
+.cam .feed .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.cam .feed .chips span{font-family:var(--mono);font-size:10px;padding:1px 6px;border:1px solid var(--line-2);border-radius:4px;color:#b6c4dd}
+.cam::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.cam::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+.cam .osd{position:absolute;left:0;right:0;z-index:3;display:flex;justify-content:space-between;padding:7px 9px;font-family:var(--mono);font-size:10px;color:#cfe3d6;text-shadow:0 1px 2px #000}
+.cam .osd.t{top:0}.cam .osd.b{bottom:0;color:var(--muted)}
+.rec{color:var(--alarm)}.rec::before{content:"●";margin-right:4px;animation:blink 1s infinite}
+.cam .noise{position:absolute;inset:-50%;z-index:1;opacity:.05;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .5s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-4%)}75%{transform:translate(-3%,-2%)}}
+.cam .facecam{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:grayscale(.5) contrast(1.1) brightness(.75)}
+.cam .facebox{position:absolute;z-index:3;left:34%;top:18%;width:32%;height:58%;border:1.5px solid var(--ok)}
+.cam .facebox::after{content:"ID: AISMEL DEL VALLE · 99%";position:absolute;top:100%;left:-1px;margin-top:3px;background:var(--ok);color:#03140a;font-family:var(--mono);font-size:9px;font-weight:700;padding:1px 5px;white-space:nowrap}
+.cam .seen{position:absolute;right:9px;bottom:22px;z-index:3;font-family:var(--mono);font-size:9.5px;color:var(--ok);opacity:0}
+.cam.visited .seen{opacity:1}
+
+/* ---------- Gantt ---------- */
+.gantt{padding:12px 14px 14px;display:grid;gap:8px}
+.gantt .row{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:center;font-size:12px;text-align:left;border-radius:6px;padding:2px 4px}
+.gantt .row:hover{background:var(--panel-2)}
+.gantt .row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c3cfe3}
+.gantt .track{position:relative;height:12px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/10.92));border-radius:3px}
+.gantt .track b{position:absolute;top:2px;bottom:2px;border-radius:3px;background:linear-gradient(90deg,var(--ok),#06b6d4);min-width:6px;box-shadow:0 0 10px rgba(34,197,94,.35)}
+.gantt .track b.now::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--ok);animation:blink 1.2s infinite}
+.gantt .axis{display:grid;grid-template-columns:170px 1fr;gap:12px;font-family:var(--mono);font-size:10px;color:var(--dim);padding:0 4px}
+.gantt .axis div{display:flex;justify-content:space-between}
+@media (max-width:600px){.gantt .row,.gantt .axis{grid-template-columns:96px 1fr}}
+
+/* ---------- Events ---------- */
+.events{flex:1;overflow:auto;padding:6px 8px;font-family:var(--mono);font-size:11.5px;min-height:260px}
+.ev{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px;border-radius:8px;border-left:2px solid var(--line-2);margin-bottom:6px;background:rgba(255,255,255,.015);cursor:pointer;animation:evin .35s ease-out}
+@keyframes evin{from{opacity:0;transform:translateX(8px)}}
+.ev:hover{background:var(--panel-2)}
+.ev time{color:var(--dim)}
+.ev .lvl{font-size:9.5px;font-weight:700;letter-spacing:.08em}
+.ev p{grid-column:1/-1;color:#c3cfe3;font-family:Inter,sans-serif;font-size:12.5px}
+.ev.info{border-color:var(--info)}.ev.info .lvl{color:var(--info)}
+.ev.ok{border-color:var(--ok)}.ev.ok .lvl{color:var(--ok)}
+.ev.warn{border-color:var(--warn)}.ev.warn .lvl{color:var(--warn)}
+.ev.alarm{border-color:var(--alarm)}.ev.alarm .lvl{color:var(--alarm)}
+
+/* ---------- Modals ---------- */
+.modal{position:fixed;inset:0;z-index:40;background:rgba(2,4,9,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.open{display:flex}
+.sheet{width:min(860px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+.sheet header{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.sheet header .x{margin-left:auto;font-size:18px;line-height:1;padding:4px 8px;border-radius:6px}
+.sheet header .x:hover{background:var(--panel-2);color:#fff}
+.sheet .body{padding:22px 24px 26px}
+.sheet h2{font-size:24px;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
+.sheet h2+p.lead{color:var(--muted);margin-bottom:18px}
+
+.alarmsheet{border-color:var(--alarm);max-width:520px;text-align:center}
+.alarmsheet .body{padding:28px}
+.siren{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:rgba(239,68,68,.15);border:1px solid var(--alarm);display:grid;place-items:center;font-size:28px;animation:alarmb 1s infinite}
+.alarmsheet .p1{font-family:var(--mono);font-size:11px;color:var(--alarm);letter-spacing:.2em}
+.alarmsheet h2{margin:6px 0 8px}
+.alarmsheet p{color:var(--muted);margin-bottom:18px}
+.alarmsheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:20px}
+.alarmsheet dt{color:var(--dim)}
+
+/* Content blocks inside sheets / simple mode */
+.timeline{display:grid;gap:18px}
+.job{display:grid;grid-template-columns:130px 1fr;gap:16px}
+.job .when{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:3px}
+.job .when b{display:block;color:var(--ok);font-weight:500}
+.job h4{font-size:16px}
+.job h4 em{font-style:normal;color:var(--muted);font-weight:500}
+.job .pos{color:var(--ok);font-weight:600;font-size:13px;margin-bottom:6px}
+.job ul{padding-left:18px;color:#c3cfe3}
+.job li{margin-bottom:3px}
+.job li::marker{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{font-family:var(--mono);font-size:11px;padding:2px 8px;border:1px solid var(--line-2);border-radius:5px;color:#b6c4dd;background:var(--bg)}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.skill{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel-2)}
+.skill h5{font-size:13px;margin-bottom:2px}
+.skill small{color:var(--muted);font-size:11.5px}
+.meter{display:flex;gap:3px;margin:8px 0 4px}
+.meter i{flex:1;height:5px;border-radius:2px;background:var(--line)}
+.meter i.on{background:var(--ok)}
+.projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.proj{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--panel-2);display:flex;flex-direction:column;gap:6px}
+.proj .tag{font-family:var(--mono);font-size:10px;color:var(--ok);letter-spacing:.1em}
+.proj h5{font-size:15px}
+.proj p{color:#b9c6dc;font-size:13px}
+.proj .chips{margin-top:auto;padding-top:6px}
+.proj.wide{grid-column:1/-1;border-color:var(--line-2);background:linear-gradient(90deg,var(--ok-soft),var(--panel-2) 60%)}
+.more{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.more>span{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
+.more .chips{margin:0}
+.contactgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 20px}
+.contactgrid a{display:block;border:1px solid var(--line-2);border-radius:10px;padding:14px;text-decoration:none;color:var(--ink);background:var(--panel-2)}
+.contactgrid a:hover{border-color:var(--ok)}
+.contactgrid small{display:block;font-family:var(--mono);color:var(--muted);font-size:10.5px;letter-spacing:.1em;margin-bottom:2px}
+.quote{border-left:3px solid var(--ok);padding:6px 0 6px 14px;color:#c3cfe3;font-size:15px;margin-bottom:16px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kv div{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel-2)}
+.kv b{display:block;font-size:22px;font-weight:800}
+.kv .current{border-color:var(--ok);background:var(--ok-soft)}
+.kv .nowtag{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ok);vertical-align:5px;margin-left:4px;letter-spacing:.06em}
+.kv small{color:var(--muted);font-size:12px}
+
+/* ---------- Footer ---------- */
+footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 18px 16px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+footer .sp{margin-left:auto}
+
+/* ---------- Simple mode ---------- */
+#simple{display:none;max-width:860px;margin:0 auto;padding:24px 18px 40px}
+#simple section{margin-bottom:38px}
+#simple section>h2{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ok);margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+body.simple .grid,body.simple .status{display:none}
+body.simple #simple{display:block}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1200px){.grid{grid-template-columns:270px 1fr}.col.right{grid-column:1/-1}.events{max-height:320px}}
+@media (max-width:820px){
+  .grid{grid-template-columns:1fr;padding:12px}
+  .col.center{order:-1}
+  .wall{grid-template-columns:repeat(2,1fr)}
+  .status .hide-sm{display:none}
+  .job{grid-template-columns:1fr;gap:4px}
+  .topbar{padding:10px 12px}
+}
+@media (max-width:480px){.wall{grid-template-columns:1fr}.brand small{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="boot" aria-hidden="true">
+  <div class="box">
+    <div class="logo">◆ AISMEL·PSIM — CENTRO DE CONTROL</div>
+    <div class="row"><span>Estableciendo enlace seguro</span><b>OK</b></div>
+    <div class="row"><span>Desplegando videowall · 6 cámaras</span><b>OK</b></div>
+    <div class="row"><span>Indexando más de una década de experiencia</span><b>OK</b></div>
+    <div class="row"><span>Analizando perfil del candidato</span><b>MATCH</b></div>
+    <div class="bar"><i></i></div>
+    <div class="skip">pulsa cualquier tecla para saltar</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><div class="hex">AV</div><div>Aismel del Valle<small>CENTRO DE CONTROL · CV v2026</small></div></div>
+    <div class="status">
+      <span class="hide-sm"><span class="led"></span>Servidor online</span>
+      <span class="hide-sm"><span class="led warn blink"></span>1 alarma activa</span>
+      <span class="hide-sm">Operador: <b style="color:var(--ink)">Reclutador/a</b></span>
+      <span id="clock">--:--:--</span>
+    </div>
+    <button class="btn" id="modeBtn" title="Ver el CV como una web normal">Modo simple</button>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div class="col">
+      <div class="panel">
+        <h3>Sujeto identificado <span>ID-0001</span></h3>
+        <div class="op">
+          <div class="ph"><img src="assets/foto.png" alt="Foto de Aismel del Valle"></div>
+          <div><h1>Aismel del Valle</h1><p>Técnico IT · Sistemas, Desarrollo &amp; Seguridad</p><div class="match">● Disponible · Madrid</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Mapa de sitios <span>2 sitios · 5 nodos</span></h3>
+        <div class="map">
+          <svg viewBox="0 0 280 150" aria-label="Mapa: La Habana y Madrid">
+            <defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#14203a" stroke-width=".6"/></pattern></defs>
+            <rect width="280" height="150" fill="url(#g)"/>
+            <path d="M58 104 C 110 20, 180 20, 214 58" fill="none" stroke="#22c55e" stroke-width="1.2" stroke-dasharray="4 4" opacity=".7">
+              <animate attributeName="stroke-dashoffset" from="16" to="0" dur="1s" repeatCount="indefinite"/></path>
+            <g class="site" data-open="experiencia" data-job="0">
+              <circle class="pulse" cx="58" cy="104" r="6" fill="#38bdf8" opacity=".5"/><circle cx="58" cy="104" r="4" fill="#38bdf8"/>
+              <text x="58" y="124" text-anchor="middle" fill="#8193b2" font-family="JetBrains Mono" font-size="9">LA HABANA</text>
+              <text x="58" y="134" text-anchor="middle" fill="#4b5d7e" font-family="JetBrains Mono" font-size="7.5">2000 — 2019</text></g>
+            <g class="site" data-open="experiencia">
+              <circle class="pulse" cx="214" cy="58" r="6" fill="#22c55e" opacity=".5"/><circle cx="214" cy="58" r="4" fill="#22c55e"/>
+              <text x="214" y="42" text-anchor="middle" fill="#8193b2" font-family="JetBrains Mono" font-size="9">MADRID</text>
+              <text x="214" y="78" text-anchor="middle" fill="#4b5d7e" font-family="JetBrains Mono" font-size="7.5">2021 — HOY</text></g>
+          </svg>
+        </div>
+        <div class="maplegend" id="nodes"></div>
+      </div>
+      <div class="panel">
+        <h3>Procedimiento <span>P-CONTRATACIÓN</span></h3>
+        <div class="proc" id="proc"></div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="col center">
+      <div class="panel">
+        <h3>Videowall <span>clic en una cámara para ampliarla</span></h3>
+        <div class="wall" id="wall"></div>
+      </div>
+      <div class="panel">
+        <h3>Línea temporal <span>2016 — hoy</span></h3>
+        <div class="gantt" id="gantt"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col right">
+      <div class="panel" style="flex:1">
+        <h3>Registro de eventos <span id="evcount">0</span></h3>
+        <div class="events" id="events" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="simple"></div>
+
+  <footer>
+    <span>© 2026 Aismel del Valle</span>
+    <span class="sp"></span>
+    <a class="btn" href="cv.html" target="_blank" rel="noopener">CV imprimible</a>
+    <a class="btn primary" href="#" data-open="contacto">Contactar</a>
+  </footer>
+</div>
+
+<!-- Alarm modal -->
+<div class="modal" id="alarm" role="dialog" aria-modal="true" aria-labelledby="alarmTitle">
+  <div class="sheet alarmsheet">
+    <div class="body">
+      <div class="siren">⚠</div>
+      <div class="p1">ALERTA · PRIORIDAD MÁXIMA</div>
+      <h2 id="alarmTitle">Perfil de alto valor en tu perímetro</h2>
+      <p>El sistema ha detectado a un técnico IT con más de una década recorriendo sistemas, soporte y programación, que hoy integra plataformas de seguridad. Disponible en Madrid. Protocolo recomendado: revisarlo antes de que salga del perímetro.</p>
+      <dl>
+        <dt>Sujeto</dt><dd>Aismel del Valle</dd>
+        <dt>Trayectoria</dt><dd>Sistemas → Código → Seguridad → IA</dd>
+        <dt>Experiencia</dt><dd>Más de una década</dd>
+        <dt>Ubicación</dt><dd>Madrid, España</dd>
+        <dt>Estado</dt><dd style="color:var(--ok)">Disponible (por ahora)</dd>
+        <dt>Amenaza</dt><dd style="color:var(--warn)"><span class="led warn blink"></span>ALTA · Captación por la competencia</dd>
+        <dt>Ventana</dt><dd>Limitada. Actuar antes de que se cierre</dd>
+      </dl>
+      <button class="btn primary" id="ack">Reconocer alarma y ver perfil →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Viewer modal -->
+<div class="modal" id="viewer" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <header><span class="rec" id="vcam">CAM</span><span id="vtitle"></span><button class="x" id="vclose" aria-label="Cerrar">×</button></header>
+    <div class="body" id="vbody"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   DATOS — edita aquí tu información. Todo lo demás se genera solo.
+   ===================================================================== */
+const DATA = {
+  name: "Aismel del Valle",
+  role: "Técnico IT · Sistemas, Desarrollo & Seguridad",
+  email: "aismelva@gmail.com",
+  phone: "+34 622 921 344",
+  linkedin: "",  // ← p.ej. "https://www.linkedin.com/in/tu-perfil"
+  github: "",    // ← p.ej. "https://github.com/tu-usuario"
+  about: "Técnico IT versátil con más de una década moviéndome entre sistemas, redes, soporte y programación. Esa mezcla es mi fortaleza: entiendo la infraestructura, escribo el código que la conecta y hablo el idioma del usuario. Hoy implanto integraciones de seguridad sobre plataformas PSIM y trabajo a diario con inteligencia artificial para desarrollar, automatizar y documentar más rápido. Si algo se repite, lo automatizo; si funciona, lo documento.",
+  jobs: [
+    { co:"Exceltic", client:"para Prosegur", pos:"Técnico de Implantación", when:"02/2023 — hoy", where:"Madrid", now:true,
+      do:["Implantación, configuración y pruebas funcionales de desarrollos, scripts y automatizaciones sobre PSIM AppVision y Genetec.",
+          "Validación técnica y testing de entregas, coordinando equipo de desarrollo y cliente final.",
+          "Toma de requisitos directamente con el cliente y ajuste de la solución técnica.",
+          "Apoyo al jefe de proyecto: reuniones, documentación de avances y coordinación de entregas."],
+      stack:["C#","PSIM AppVision","Genetec","VPN","FreePBX","SharePoint","Teams"] },
+    { co:"Vodafone", pos:"Soporte Técnico / Administrativo", when:"04/2022 — 01/2023", where:"Madrid",
+      do:["Mantenimiento de las soluciones hardware/software del showroom de empresa.",
+          "Tours guiados a clientes presentando soluciones tecnológicas y su aplicación real.",
+          "Administración de Google Workspace del departamento: altas, bajas y permisos.",
+          "Enlace entre equipos técnicos y comerciales."],
+      stack:["M365","Google Workspace","Macros"] },
+    { co:"Komatsu", pos:"Técnico de Sistemas", when:"03/2022", where:"Madrid",
+      do:["Administración de dominio Windows Server: cuentas, grupos de seguridad y GPO.",
+          "Maquetado y despliegue de equipos con Intune; soporte N1/N2 por ticketing.",
+          "Manuales y procedimientos para estandarizar tareas y el onboarding técnico."],
+      stack:["Intune","AD / GPO","PowerShell","Batch","VB.NET"] },
+    { co:"Konecta", pos:"Soporte Técnico N1", when:"05/2021 — 02/2022", where:"Madrid",
+      do:["Resolución remota de incidencias de primer nivel.",
+          "Gestión de tickets priorizando y escalando según criticidad.",
+          "Documentación de incidencias recurrentes para agilizar tiempos de respuesta."],
+      stack:["Windows","Ticketing","Soporte remoto"] },
+    { co:"Museo Nacional de la Música", pos:"Técnico en Sistemas", when:"05/2016 — 11/2019", where:"La Habana",
+      do:["Administración de Windows Server: usuarios, GPO y controladores de dominio (AD/DC).",
+          "Gestión de red LAN/WAN: switches, puntos de acceso y diagnóstico.",
+          "Virtualización de servidores y entornos de prueba con Proxmox, VMware e Hyper-V.",
+          "Soporte remoto y scripting para automatizar tareas."],
+      stack:["Windows Server","AD / DC","Proxmox","VMware","Hyper-V","Debian","C#"] },
+  ],
+  skills: [
+    { n:"Windows Server · AD · GPO", l:5, d:"Dominio, usuarios, políticas" },
+    { n:"PSIM AppVision", l:4, d:"Implantación, pruebas, integraciones" },
+    { n:"VMS · Genetec Security Center", l:4, d:"Desarrollo de plugins e integraciones con su SDK" },
+    { n:"Desarrollo .NET · C# · PowerShell", l:4, d:"Scripts y herramientas propias" },
+    { n:"Ingeniería inversa", l:4, d:"Análisis de software, protocolos y APIs sin documentar para integrarlos" },
+    { n:"IA aplicada", l:4, d:"Desarrollo, automatización y documentación asistidos por IA" },
+    { n:"Helpdesk N1/N2 · Ticketing", l:5, d:"Diagnóstico y resolución" },
+    { n:"Redes LAN/WAN · VPN", l:4, d:"Switching, conectividad" },
+    { n:"Virtualización", l:4, d:"Proxmox · VMware · Hyper-V" },
+    { n:"Linux (Debian)", l:3, d:"Administración básica-media" },
+    { n:"M365 · Intune · Google Workspace", l:4, d:"Gestión de entornos colaborativos" },
+  ],
+  /* ✏️ PORTFOLIO — destacadas (grandes) + Genetec + resto en una línea */
+  projects: [
+    { tag:"VIDEOVIGILANCIA", t:"Integración de NVR y cámaras", d:"Cámaras, grabaciones y eventos de vídeo gestionados desde la plataforma de seguridad: secuencias, salvos y permisos de vídeo.", stack:["Hikvision","Axis","C#"], icon:"◉" },
+    { tag:"CONTROL DE ACCESO", t:"Integración Dorlet", d:"Consulta de accesos, importación de perfiles y derechos de personas, sincronizados con la plataforma de seguridad.", stack:["Dorlet","C#","WPF"], icon:"⌂" },
+    { tag:"PERIMETRAL", t:"Detección perimetral V-Alert", d:"Alarmas de intrusión perimetral integradas para que el operador las vea y gestione en un único puesto.", stack:["V-Alert","C#"], icon:"▦" },
+    { tag:"GENETEC SECURITY CENTER", t:"Plugins para Genetec", d:"Desarrollo de plugins con el SDK de Genetec: centrales de incendio, supervisión de puestos de operador e intrusión.", stack:["Genetec SDK","C#",".NET"], icon:"◆", wide:true },
+  ],
+  more: ["Incendio · Aguilera · Notifier · Zettler","Intrusión · Galaxy","Radio TETRA","VoIP · FreePBX · SIP","Llaves CliQ","SNMP","Módulo de incidencias","Power BI"],
+  education: { t:"Técnico Especialista en Microinformática", c:"Politécnico José Ramón Rodríguez · La Habana · Formación profesional técnica de 4 años (sistema educativo cubano)", when:"2000 — 2004" },
+  languages: [["Español","Nativo"],["Inglés","Intermedio · técnico"]],
+  refs: ["Belén Fernández","Roberto Frías"],
+};
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const chips = a => `<div class="chips">${a.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`;
+
+const SECTIONS = {
+  perfil: { cam:"CAM-01", title:"Perfil", body:() => `
+    <h2>${esc(DATA.name)}</h2><p class="lead">${esc(DATA.role)} · Madrid</p>
+    <p class="quote">${esc(DATA.about)}</p>
+    <div class="kv">
+      <div><b>+10 años</b><small>más de una década en sistemas e IT</small></div>
+      <div><b>5</b><small>empresas en 2 países</small></div>
+      <div class="current"><b>PSIM <span class="nowtag">● ACTUAL</span></b><small>integración de plataformas de seguridad</small></div>
+      <div><b>.NET</b><small>desarrollo, integración y automatización</small></div>
+      <div><b>IA</b><small>en mi día a día técnico</small></div>
+    </div>
+    <div class="kv">${DATA.languages.map(([l,n])=>`<div><b style="font-size:16px">${l}</b><small>${n}</small></div>`).join("")}</div>`},
+  experiencia: { cam:"CAM-02", title:"Experiencia", body:() => `
+    <h2>Experiencia</h2><p class="lead">De la administración de sistemas a la integración de seguridad.</p>
+    <div class="timeline">${DATA.jobs.map((j,i)=>`
+      <div class="job" id="job-${i}">
+        <div class="when"><b>${esc(j.when)}${j.now?" ●":""}</b>${esc(j.where)}</div>
+        <div><h4>${esc(j.co)} ${j.client?`<em>· ${esc(j.client)}</em>`:""}</h4><div class="pos">${esc(j.pos)}</div>
+        <ul>${j.do.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>${chips(j.stack)}</div>
+      </div>`).join("")}</div>`},
+  skills: { cam:"CAM-03", title:"Competencias", body:() => `
+    <h2>Competencias</h2><p class="lead">Nivel autoevaluado de 1 a 5.</p>
+    <div class="skills">${DATA.skills.map(s=>`
+      <div class="skill"><h5>${esc(s.n)}</h5>
+      <div class="meter">${[1,2,3,4,5].map(k=>`<i class="${k<=s.l?"on":""}"></i>`).join("")}</div>
+      <small>${esc(s.d)}</small></div>`).join("")}</div>`},
+  proyectos: { cam:"CAM-04", title:"Integraciones", body:() => `
+    <h2>Integraciones</h2><p class="lead">Conecto sistemas de seguridad de distintos fabricantes para que el operador lo gestione todo desde un único puesto. Una selección:</p>
+    <div class="projects">${DATA.projects.map(p=>`
+      <div class="proj ${p.wide?"wide":""}"><span class="tag">${p.icon||""} ${esc(p.tag)}</span><h5>${esc(p.t)}</h5><p>${esc(p.d)}</p>${chips(p.stack)}</div>`).join("")}</div>
+    <div class="more"><span>También he integrado</span>${chips(DATA.more)}</div>`},
+  formacion: { cam:"CAM-05", title:"Formación", body:() => `
+    <h2>Formación</h2><p class="lead">Base técnica y aprendizaje continuo en el día a día.</p>
+    <div class="job"><div class="when"><b>${esc(DATA.education.when)}</b>La Habana</div>
+    <div><h4>${esc(DATA.education.t)}</h4><div class="pos">${esc(DATA.education.c)}</div></div></div>
+    <h4 style="margin:22px 0 8px">Referencias</h4>
+    <div class="kv">${DATA.refs.map(r=>`<div><b style="font-size:15px">${esc(r)}</b><small>Contacto bajo petición</small></div>`).join("")}</div>`},
+  contacto: { cam:"CAM-06", title:"Contacto", body:() => `
+    <h2>Abrir canal de comunicación</h2><p class="lead">El último paso del procedimiento. Respondo rápido.</p>
+    <div class="contactgrid">
+      <a href="mailto:${esc(DATA.email)}?subject=Hola%20Aismel"><small>EMAIL</small>${esc(DATA.email)}</a>
+      ${DATA.phone?`<a href="tel:${esc(DATA.phone.replace(/\s/g,""))}"><small>TELÉFONO</small>${esc(DATA.phone)}</a>`:""}
+      ${DATA.linkedin?`<a href="${esc(DATA.linkedin)}" target="_blank" rel="noopener"><small>LINKEDIN</small>Ver perfil</a>`:""}
+      ${DATA.github?`<a href="${esc(DATA.github)}" target="_blank" rel="noopener"><small>GITHUB</small>Ver código</a>`:""}
+      <a href="cv.html" target="_blank" rel="noopener"><small>DESCARGA</small>CV imprimible (PDF)</a>
+    </div>`},
+};
+
+/* Camera previews */
+const PREVIEWS = {
+  perfil: () => `<div class="facecam" style="background-image:url(assets/foto.png)"></div><div class="facebox"></div>`,
+  experiencia: () => `<div class="feed"><div class="big">+10 años</div><div class="sub">5 empresas · 2 países</div>${chips(["Prosegur","Vodafone","Komatsu"])}</div>`,
+  skills: () => `<div class="feed"><div class="big">Perfil<br>360°</div>${chips(["Sistemas","Redes","Código","IA"])}</div>`,
+  proyectos: () => `<div class="feed"><div class="big">Integraciones</div><div class="sub">Vídeo · Accesos · Perimetral · Incendio</div>${chips(["Hikvision","Axis","Dorlet","V-Alert"])}</div>`,
+  formacion: () => `<div class="feed"><div class="big">Técnico<br>Especialista</div><div class="sub">Microinformática · 2000–2004</div></div>`,
+  contacto: () => `<div class="feed"><div class="big">Canal<br>abierto</div><div class="sub">Email · Teléfono</div></div>`,
+};
+const ZONES = {perfil:"ACCESO PRINCIPAL",experiencia:"ARCHIVO HISTÓRICO",skills:"SALA DE SERVIDORES",proyectos:"LABORATORIO",formacion:"BIBLIOTECA",contacto:"RECEPCIÓN"};
+
+const wall = $("#wall");
+Object.keys(SECTIONS).forEach(k => {
+  const s = SECTIONS[k];
+  const b = document.createElement("button");
+  b.className = "cam"; b.dataset.open = k;
+  b.setAttribute("aria-label", `Abrir ${s.title}`);
+  b.innerHTML = `<div class="noise"></div>${PREVIEWS[k]()}
+    <div class="osd t"><span>${s.cam} · ${ZONES[k]}</span><span class="rec">REC</span></div>
+    <div class="osd b"><span>${s.title.toUpperCase()}</span><span class="ts">--</span></div>
+    <span class="seen">✓ REVISADA</span>`;
+  wall.appendChild(b);
+});
+
+$("#nodes").innerHTML = DATA.jobs.map((j,i)=>`<button data-open="experiencia" data-job="${i}"><span>● ${esc(j.co)}</span><span>${esc(j.when.split(" — ")[0])}</span></button>`).join("");
+
+/* Gantt timeline (fechas "MM/AAAA") */
+const T0 = 2016, T1 = new Date().getFullYear() + (new Date().getMonth()+1)/12;
+const ym = s => { const [m,y] = s.trim().split("/").map(Number); return y + (m-1)/12; };
+$("#gantt").innerHTML = DATA.jobs.map((j,i)=>{
+  const [a,b] = j.when.split("—");
+  const s = ym(a), e = j.now ? T1 : (b ? ym(b)+1/12 : s+1/12);
+  const L = (s-T0)/(T1-T0)*100, W = (e-s)/(T1-T0)*100;
+  return `<button class="row" data-open="experiencia" data-job="${i}" title="${esc(j.co)} · ${esc(j.when)}"><span>${esc(j.co)}</span><div class="track"><b class="${j.now?"now":""}" style="left:${L}%;width:${W}%"></b></div></button>`;
+}).join("") + `<div class="axis"><span></span><div>${["2016","2018","2020","2022","2024","hoy"].map(y=>`<span>${y}</span>`).join("")}</div></div>`;
+
+/* Simple mode content */
+$("#simple").innerHTML = Object.keys(SECTIONS).map(k=>`<section><h2>${SECTIONS[k].cam} · ${SECTIONS[k].title}</h2><div>${SECTIONS[k].body()}</div></section>`).join("");
+
+/* Procedure */
+const STEPS = [["ack","Reconocer la alarma"],["perfil","Verificar identidad"],["experiencia","Revisar historial"],["skills","Evaluar competencias"],["proyectos","Inspeccionar integraciones"],["contacto","Abrir canal de contacto"]];
+const done = new Set();
+function renderProc(){
+  const n = STEPS.filter(([k])=>done.has(k)).length;
+  $("#proc").innerHTML = STEPS.map(([k,t])=>`<div class="step ${done.has(k)?"done":""}"><i>${done.has(k)?"✓":""}</i>${t}</div>`).join("")
+    + `<div class="progress"><b style="width:${n/STEPS.length*100}%"></b></div>`
+    + `<div class="cta ${n>=STEPS.length-1?"show":""}"><button class="btn primary" data-open="contacto" style="width:100%;justify-content:center">${n===STEPS.length?"✓ Procedimiento completado":"Último paso: contactar →"}</button></div>`;
+}
+function mark(k){
+  if (done.has(k)) return;
+  done.add(k); renderProc();
+  const cam = wall.querySelector(`[data-open="${k}"]`); if (cam) cam.classList.add("visited");
+  if (done.size === STEPS.length) log("ok","PROCEDIMIENTO","Procedimiento P-CONTRATACIÓN completado. Recomendación del sistema: entrevistar.");
+}
+renderProc();
+
+/* Viewer */
+let lastFocus;
+function open(k, job){
+  const s = SECTIONS[k]; if (!s) return;
+  lastFocus = document.activeElement;
+  $("#vcam").textContent = s.cam; $("#vtitle").textContent = `· ${ZONES[k]} · ${s.title}`;
+  $("#vbody").innerHTML = s.body();
+  $("#viewer").classList.add("open"); $("#vclose").focus();
+  if (job != null) { const el = document.getElementById("job-"+job); if (el) setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"center"}),80); }
+  mark(k);
+  log("info","OPERADOR",`Cámara ${s.cam} (${s.title}) ampliada en monitor principal.`);
+}
+function closeViewer(){ $("#viewer").classList.remove("open"); lastFocus && lastFocus.focus(); }
+$("#vclose").onclick = closeViewer;
+$("#viewer").onclick = e => { if (e.target.id === "viewer") closeViewer(); };
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-open]"); if (!t) return;
+  e.preventDefault();
+  if (document.body.classList.contains("simple")) { const i = Object.keys(SECTIONS).indexOf(t.dataset.open); document.querySelectorAll("#simple section")[i]?.scrollIntoView({behavior:"smooth"}); return; }
+  open(t.dataset.open, t.dataset.job);
+});
+
+/* Events */
+const evbox = $("#events"); let evn = 0;
+const hhmmss = () => new Date().toLocaleTimeString("es-ES",{hour12:false});
+function log(lvl, src, msg, k){
+  const d = document.createElement("div");
+  d.className = "ev " + lvl; if (k) d.dataset.open = k;
+  d.innerHTML = `<time>${hhmmss()}</time><span class="lvl">${lvl.toUpperCase()} · ${esc(src)}</span><p>${esc(msg)}</p>`;
+  evbox.prepend(d); $("#evcount").textContent = ++evn + " eventos";
+  while (evbox.children.length > 40) evbox.lastChild.remove();
+}
+const FEED = [
+  ["info","AD/DC","Directiva GPO aplicada sin incidencias en 2016. El sujeto sigue aplicándolas desde entonces.","experiencia"],
+  ["ok","AUTOMATIZACIÓN","Tarea repetitiva detectada → convertida en script de PowerShell.","skills"],
+  ["info","PSIM","Nueva integración implantada y validada con el cliente en PSIM / Genetec.","proyectos"],
+  ["warn","DOCUMENTACIÓN","Procedimiento sin documentar detectado. El sujeto lo ha documentado en 4 min.","skills"],
+  ["ok","HELPDESK","Ticket N2 resuelto antes de escalar.","experiencia"],
+  ["info","VIRTUALIZACIÓN","Entorno de pruebas levantado en Proxmox. Producción intacta.","skills"],
+  ["ok","CLIENTE","Requisitos tomados en reunión y traducidos a solución técnica.","experiencia"],
+  ["info","VMS","Nueva integración operativa: vídeo, accesos y perimetral en un único puesto de operador.","proyectos"],
+  ["warn","DISPONIBILIDAD","El candidato sigue disponible. Esta situación podría cambiar.","contacto"],
+  ["warn","INTEGRACIÓN","API sin documentar detectada → analizada con ingeniería inversa e integrada.","skills"],
+  ["ok","IA","Tarea de días resuelta en horas con ayuda de IA. Revisada, probada y documentada.","skills"],
+  ["ok","RED","Diagnóstico LAN/WAN completado. Conectividad restablecida.","skills"],
+  ["info","TESTING","Entrega validada antes de llegar al cliente final.","experiencia"],
+];
+let fi = 0;
+function tick(){ const [l,s,m,k] = FEED[fi++ % FEED.length]; log(l,s,m,k); }
+
+/* Clock + cam timestamps */
+function clock(){
+  const t = hhmmss(), d = new Date().toLocaleDateString("es-ES");
+  $("#clock").textContent = t;
+  document.querySelectorAll(".cam .ts").forEach(e => e.textContent = d + " " + t);
+}
+setInterval(clock, 1000); clock();
+
+/* Alarm */
+function showAlarm(){
+  wall.querySelector('[data-open="perfil"]').classList.add("alarm");
+  log("alarm","DETECCIÓN","Candidato de alto valor detectado en CAM-01 · Madrid.","perfil");
+  $("#alarm").classList.add("open"); $("#ack").focus();
+}
+$("#ack").onclick = () => {
+  $("#alarm").classList.remove("open");
+  wall.querySelector('[data-open="perfil"]').classList.remove("alarm");
+  document.querySelector(".status .led.warn")?.parentElement.remove();
+  mark("ack");
+  log("ok","OPERADOR","Alarma reconocida. Iniciando procedimiento P-CONTRATACIÓN.");
+  setTimeout(()=>open("perfil"), 350);
+};
+
+/* Mode toggle (remembered per browser) */
+function setMode(simple){
+  document.body.classList.toggle("simple", simple);
+  $("#modeBtn").textContent = simple ? "Modo sala de control" : "Modo simple";
+  try { localStorage.setItem("cvmode", simple ? "simple" : "control"); } catch(e){}
+}
+$("#modeBtn").onclick = () => setMode(!document.body.classList.contains("simple"));
+let saved = null; try { saved = localStorage.getItem("cvmode"); } catch(e){}
+
+/* Keyboard */
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeViewer(); }
+});
+
+/* Boot sequence */
+const boot = $("#boot"), rows = boot.querySelectorAll(".row");
+let booted = false;
+function finishBoot(){
+  if (booted) return; booted = true;
+  boot.classList.add("gone");
+  tick(); setInterval(tick, 4500);
+  if (saved === "simple") { setMode(true); return; }
+  setTimeout(showAlarm, 900);
+}
+if (saved === "simple" || matchMedia("(prefers-reduced-motion: reduce)").matches) finishBoot();
+else {
+  requestAnimationFrame(()=> boot.querySelector(".bar i").style.width = "100%");
+  rows.forEach((r,i)=> setTimeout(()=>r.classList.add("in"), 250 + i*420));
+  setTimeout(finishBoot, 2300);
+  ["keydown","click"].forEach(ev => addEventListener(ev, finishBoot, {once:true}));
+}
+</script>
+</body>
+</html>
