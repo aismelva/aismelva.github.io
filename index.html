@@ -297,7 +297,7 @@ body.simple #simple{display:block}
         <div class="wall" id="wall"></div>
       </div>
       <div class="panel">
-        <h3>Línea temporal <span>2016 — hoy</span></h3>
+        <h3>Línea temporal <span>2014 — hoy</span></h3>
         <div class="gantt" id="gantt"></div>
       </div>
     </div>
@@ -386,7 +386,7 @@ const DATA = {
           "Gestión de tickets priorizando y escalando según criticidad.",
           "Documentación de incidencias recurrentes para agilizar tiempos de respuesta."],
       stack:["Windows","Ticketing","Soporte remoto"] },
-    { co:"Museo Nacional de la Música", pos:"Técnico en Sistemas", when:"05/2016 — 11/2019", where:"La Habana",
+    { co:"Museo Nacional de la Música", pos:"Técnico en Sistemas", when:"03/2014 — 11/2019", where:"La Habana",
       do:["Administración de Windows Server: usuarios, GPO y controladores de dominio (AD/DC).",
           "Gestión de red LAN/WAN: switches, puntos de acceso y diagnóstico.",
           "Virtualización de servidores y entornos de prueba con Proxmox, VMware e Hyper-V.",
@@ -498,14 +498,14 @@ Object.keys(SECTIONS).forEach(k => {
 $("#nodes").innerHTML = DATA.jobs.map((j,i)=>`<button data-open="experiencia" data-job="${i}"><span>● ${esc(j.co)}</span><span>${esc(j.when.split(" — ")[0])}</span></button>`).join("");
 
 /* Gantt timeline (fechas "MM/AAAA") */
-const T0 = 2016, T1 = new Date().getFullYear() + (new Date().getMonth()+1)/12;
+const T0 = 2014, T1 = new Date().getFullYear() + (new Date().getMonth()+1)/12;
 const ym = s => { const [m,y] = s.trim().split("/").map(Number); return y + (m-1)/12; };
 $("#gantt").innerHTML = DATA.jobs.map((j,i)=>{
   const [a,b] = j.when.split("—");
   const s = ym(a), e = j.now ? T1 : (b ? ym(b)+1/12 : s+1/12);
   const L = (s-T0)/(T1-T0)*100, W = (e-s)/(T1-T0)*100;
   return `<button class="row" data-open="experiencia" data-job="${i}" title="${esc(j.co)} · ${esc(j.when)}"><span>${esc(j.co)}</span><div class="track"><b class="${j.now?"now":""}" style="left:${L}%;width:${W}%"></b></div></button>`;
-}).join("") + `<div class="axis"><span></span><div>${["2016","2018","2020","2022","2024","hoy"].map(y=>`<span>${y}</span>`).join("")}</div></div>`;
+}).join("") + `<div class="axis"><span></span><div>${["2014","2017","2020","2023","hoy"].map(y=>`<span>${y}</span>`).join("")}</div></div>`;
 
 /* Simple mode content */
 $("#simple").innerHTML = Object.keys(SECTIONS).map(k=>`<section><h2>${SECTIONS[k].cam} · ${SECTIONS[k].title}</h2><div>${SECTIONS[k].body()}</div></section>`).join("");
@@ -560,7 +560,7 @@ function log(lvl, src, msg, k){
   while (evbox.children.length > 40) evbox.lastChild.remove();
 }
 const FEED = [
-  ["info","AD/DC","Directiva GPO aplicada sin incidencias en 2016. El sujeto sigue aplicándolas desde entonces.","experiencia"],
+  ["info","AD/DC","Directiva GPO aplicada sin incidencias en 2014. El sujeto sigue aplicándolas desde entonces.","experiencia"],
   ["ok","AUTOMATIZACIÓN","Tarea repetitiva detectada → convertida en script de PowerShell.","skills"],
   ["info","PSIM","Nueva integración implantada y validada con el cliente en PSIM / Genetec.","proyectos"],
   ["warn","DOCUMENTACIÓN","Procedimiento sin documentar detectado. El sujeto lo ha documentado en 4 min.","skills"],
