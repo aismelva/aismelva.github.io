@@ -416,7 +416,6 @@ const DATA = {
   more: ["Incendio · Aguilera · Notifier · Zettler","Intrusión · Galaxy","Radio TETRA","VoIP · FreePBX · SIP","Llaves CliQ","SNMP","Módulo de incidencias","Power BI"],
   education: { t:"Técnico Especialista en Microinformática", c:"Politécnico José Ramón Rodríguez · La Habana · Formación profesional técnica de 4 años (sistema educativo cubano)", when:"2000 — 2004" },
   languages: [["Español","Nativo"],["Inglés","Intermedio · técnico"]],
-  refs: ["Belén Fernández","Roberto Frías"],
 };
 
 /* =====================================================================
@@ -460,9 +459,7 @@ const SECTIONS = {
   formacion: { cam:"CAM-05", title:"Formación", body:() => `
     <h2>Formación</h2><p class="lead">Base técnica y aprendizaje continuo en el día a día.</p>
     <div class="job"><div class="when"><b>${esc(DATA.education.when)}</b>La Habana</div>
-    <div><h4>${esc(DATA.education.t)}</h4><div class="pos">${esc(DATA.education.c)}</div></div></div>
-    <h4 style="margin:22px 0 8px">Referencias</h4>
-    <div class="kv">${DATA.refs.map(r=>`<div><b style="font-size:15px">${esc(r)}</b><small>Contacto bajo petición</small></div>`).join("")}</div>`},
+    <div><h4>${esc(DATA.education.t)}</h4><div class="pos">${esc(DATA.education.c)}</div></div></div>`},
   contacto: { cam:"CAM-06", title:"Contacto", body:() => `
     <h2>Abrir canal de comunicación</h2><p class="lead">El último paso del procedimiento. Respondo rápido.</p>
     <div class="contactgrid">
