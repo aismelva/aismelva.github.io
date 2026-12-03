@@ -632,5 +632,117 @@ else {
   ["keydown","click"].forEach(ev => addEventListener(ev, finishBoot, {once:true}));
 }
 </script>
+<!-- ===== Fondo: red de sistemas de seguridad ===== -->
+<style>
+/* el contenido deja de estirarse en monitores grandes */
+.app{position:relative;z-index:1;max-width:1720px;margin:0 auto}
+.topbar{background:linear-gradient(180deg,rgba(11,18,32,.92),rgba(7,11,20,.85));backdrop-filter:blur(8px)}
+.panel{background:rgba(11,18,32,.84);backdrop-filter:blur(6px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+/* columna de contenido con borde luminoso sutil cuando sobra espacio */
+@media (min-width:1760px){
+  .app::before{content:"";position:absolute;inset:0 -1px;border-left:1px solid rgba(34,197,94,.12);border-right:1px solid rgba(34,197,94,.12);pointer-events:none}
+}
+#secnet{position:fixed;inset:0;z-index:0;display:block;pointer-events:none}
+#secvig{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 70% at 50% 45%,rgba(5,8,15,.55),rgba(5,8,15,0) 70%),
+             linear-gradient(90deg,rgba(5,8,15,0),rgba(5,8,15,0))}
+</style>
+<canvas id="secnet" aria-hidden="true"></canvas>
+<div id="secvig" aria-hidden="true"></div>
+<script>
+(()=>{
+const cv=document.getElementById('secnet'),ctx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// iconografía 24x24 (trazo)
+const I={
+ cam:"M3 8h11l4-3v12l-4-3H3z M6 14v4H3",
+ dome:"M4 9h16 M6 9a6 6 0 0 0 12 0 M12 12.5a1.5 1.5 0 1 0 0 .01 M8 5h8",
+ door:"M6 3h12v18H6z M14.5 12h.01 M9 7h6",
+ card:"M7 3h10v18H7z M10 7h4 M12 15.5a2.5 2.5 0 1 0 0 .01",
+ shield:"M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z M9 12l2 2 4-4",
+ fire:"M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z",
+ server:"M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01 M13 7h4 M13 17h4",
+ fence:"M5 21V7l2-3 2 3v14 M11 21V7l2-3 2 3v14 M17 21V7l2-3 2 3v14 M3 11h18 M3 17h18",
+ radio:"M12 11v10 M8 21h8 M8.5 6.5a5 5 0 0 0 0 7 M15.5 6.5a5 5 0 0 1 0 7 M5.5 4a9 9 0 0 0 0 12 M18.5 4a9 9 0 0 1 0 12",
+ chip:"M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4 M10 10h4v4h-4z",
+ lock:"M6 11h12v10H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3 M12 15v2",
+ siren:"M7 17V12a5 5 0 0 1 10 0v5 M5 17h14v3H5z M12 3v2 M4 8l1.5 1 M20 8l-1.5 1",
+ net:"M3 15h18v5H3z M7 17.5h.01 M11 17.5h.01 M12 15V9 M7 9h10V4H7z",
+ phone:"M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"
+};
+const P={};for(const k in I)P[k]=new Path2D(I[k]);
+// nodos: [icono, etiqueta, color]
+const TYPES=[
+ ['cam','CAM','#38bdf8'],['dome','NVR','#38bdf8'],['card','ACCESO','#22c55e'],['door','PUERTA','#22c55e'],
+ ['fence','PERIMETRAL','#a78bfa'],['fire','INCENDIO','#f97316'],['siren','INTRUSIÓN','#f59e0b'],['radio','TETRA','#06b6d4'],
+ ['server','SERVIDOR','#94a3b8'],['net','SNMP','#94a3b8'],['chip','IA','#22c55e'],['lock','CLIQ','#22c55e'],['phone','VOIP','#06b6d4'],['shield','PSIM','#22c55e']
+];
+// 3 capas de profundidad = distintos "zooms"
+const LAYERS=[{s:.55,a:.22,sp:.05,n:22},{s:.95,a:.38,sp:.11,n:14},{s:1.7,a:.55,sp:.2,n:7}];
+let W,H,DPR,nodes=[],edges=[],packets=[],mx=0,my=0,t0=performance.now();
+function rnd(a,b){return a+Math.random()*(b-a)}
+function build(){
+ DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
+ nodes=[];edges=[];packets=[];
+ const area=W*H/(1920*1080);
+ LAYERS.forEach((L,li)=>{
+  const n=Math.round(L.n*Math.max(.6,area));
+  for(let i=0;i<n;i++){
+   const ty=TYPES[(i*5+li*3)%TYPES.length];
+   nodes.push({x:rnd(0,W),y:rnd(0,H),li,L,ty,ph:rnd(0,6.28),dx:rnd(-1,1)*L.sp,dy:rnd(-1,1)*L.sp,id:String(10+i).padStart(2,'0')});
+  }
+ });
+ // hub PSIM en la capa intermedia, uno a cada lado
+ [[.1,.5],[.9,.45]].forEach(([fx,fy])=>nodes.push({x:W*fx,y:H*fy,li:1,L:LAYERS[1],ty:TYPES[13],ph:0,dx:0,dy:0,id:'01',hub:true}));
+ // aristas: vecinos cercanos dentro de la misma capa + algunas entre capas
+ nodes.forEach((a,i)=>{
+  const near=nodes.map((b,j)=>({j,d:Math.hypot(a.x-b.x,a.y-b.y)*(b.li===a.li?1:1.8)}))
+   .filter(o=>o.j!==i).sort((p,q)=>p.d-q.d).slice(0,a.hub?6:2);
+  near.forEach(o=>{if(o.d<380*a.L.s+120&&!edges.some(e=>(e.a===o.j&&e.b===i)))edges.push({a:i,b:o.j})});
+ });
+}
+function spawn(){if(!edges.length)return;const e=edges[(Math.random()*edges.length)|0];packets.push({e,t:0,v:rnd(.004,.012),rev:Math.random()<.5})}
+function draw(now){
+ const dt=Math.min(50,now-t0);t0=now;
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+ // retícula
+ ctx.strokeStyle='rgba(28,42,68,.35)';ctx.lineWidth=1;ctx.beginPath();
+ for(let x=0;x<W;x+=48){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H)}for(let y=0;y<H;y+=48){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5)}ctx.stroke();
+ const pos=n=>{const k=(n.li+1)*6;return[n.x+(mx-.5)*k,n.y+(my-.5)*k]};
+ if(!reduce)nodes.forEach(n=>{n.x+=n.dx*dt*.06;n.y+=n.dy*dt*.06;if(n.x<-60)n.x=W+60;if(n.x>W+60)n.x=-60;if(n.y<-60)n.y=H+60;if(n.y>H+60)n.y=-60});
+ // aristas tipo traza de circuito (codo en L)
+ edges.forEach(e=>{const A=nodes[e.a],B=nodes[e.b];const[ax,ay]=pos(A),[bx,by]=pos(B);
+  if(Math.hypot(ax-bx,ay-by)>700)return;
+  const a=Math.min(A.L.a,B.L.a);ctx.strokeStyle=`rgba(34,197,94,${a*.55})`;ctx.lineWidth=Math.min(A.L.s,B.L.s)*1.2;
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,ay);ctx.lineTo(bx,by);ctx.stroke()});
+ // paquetes de datos viajando
+ if(!reduce&&Math.random()<.18&&packets.length<40)spawn();
+ packets=packets.filter(p=>{p.t+=p.v*dt*.06;if(p.t>1)return false;const A=nodes[p.e.a],B=nodes[p.e.b];
+  let[ax,ay]=pos(A),[bx,by]=pos(B);if(p.rev)[ax,ay,bx,by]=[bx,by,ax,ay];
+  const L1=Math.abs(bx-ax),L2=Math.abs(by-ay),d=(L1+L2)*p.t;let x,y;
+  if(d<L1){x=ax+Math.sign(bx-ax)*d;y=ay}else{x=bx;y=ay+Math.sign(by-ay)*(d-L1)}
+  const s=Math.min(A.L.s,B.L.s);ctx.fillStyle='rgba(134,239,172,.9)';ctx.shadowColor='#22c55e';ctx.shadowBlur=10*s;
+  ctx.beginPath();ctx.arc(x,y,2*s,0,6.29);ctx.fill();ctx.shadowBlur=0;return true});
+ // nodos
+ nodes.forEach(n=>{const[x,y]=pos(n);const s=n.L.s*(n.hub?1.35:1),r=18*s,col=n.ty[2];
+  const pulse=reduce?0:(Math.sin(now/900+n.ph)+1)/2;
+  ctx.globalAlpha=n.L.a*(n.hub?1.6:1);
+  ctx.strokeStyle=col;ctx.lineWidth=1.2*s;ctx.fillStyle='rgba(5,8,15,.85)';
+  ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.fill();ctx.stroke();
+  ctx.globalAlpha*=.5;ctx.beginPath();ctx.arc(x,y,r+4*s+pulse*8*s,0,6.29);ctx.stroke();ctx.globalAlpha=n.L.a*(n.hub?1.6:1);
+  ctx.save();ctx.translate(x-12*s*.9,y-12*s*.9);ctx.scale(s*.9,s*.9);ctx.lineWidth=1.6;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(P[n.ty[0]]);ctx.restore();
+  if(n.li>0){ctx.font=`500 ${Math.round(9*s)}px "JetBrains Mono",monospace`;ctx.fillStyle=col;ctx.textAlign='center';
+   ctx.fillText(n.hub?'PSIM · CORE':`${n.ty[1]}-${n.id}`,x,y+r+12*s)}
+  ctx.globalAlpha=1});
+ if(!reduce)requestAnimationFrame(draw);
+}
+addEventListener('mousemove',e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight});
+addEventListener('resize',()=>{build();if(reduce)draw(performance.now())});
+build();requestAnimationFrame(draw);
+})();
+</script>
+<!-- ===== /Fondo ===== -->
+
 </body>
 </html>
