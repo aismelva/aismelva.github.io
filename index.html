@@ -227,6 +227,7 @@ body.simple #simple{display:block}
 @media (max-width:480px){.wall{grid-template-columns:1fr}.brand small{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="f580f0eb-ed1e-4142-8223-adc4ce3082ad" data-domains="aismelva.github.io"></script>
 </head>
 <body>
 
@@ -537,6 +538,7 @@ function open(k, job){
   $("#viewer").classList.add("open"); $("#vclose").focus();
   if (job != null) { const el = document.getElementById("job-"+job); if (el) setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"center"}),80); }
   mark(k);
+  track("seccion",{nombre:k});
   log("info","OPERADOR",`Cámara ${s.cam} (${s.title}) ampliada en monitor principal.`);
 }
 function closeViewer(){ $("#viewer").classList.remove("open"); lastFocus && lastFocus.focus(); }
@@ -744,5 +746,26 @@ build();requestAnimationFrame(draw);
 </script>
 <!-- ===== /Fondo ===== -->
 
+<script>
+/* ===== Métricas (Umami, sin cookies) ===== */
+function track(ev,data){try{window.umami&&umami.track(ev,data)}catch(e){}}
+(()=>{
+  let start=Date.now(),acc=0,sent=false;
+  const rango=s=>s<30?"<30s":s<120?"30s-2m":s<300?"2-5m":">5m";
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="hidden"){
+      acc+=Date.now()-start; const seg=Math.round(acc/1000);
+      if(!sent||seg>=30){track("tiempo",{segundos:seg,rango:rango(seg)});sent=true}
+    }else start=Date.now();
+  });
+  document.addEventListener("click",e=>{
+    const a=e.target.closest("a[href]"); if(!a)return; const h=a.getAttribute("href");
+    if(/^mailto:/.test(h))track("contacto",{via:"email"});
+    else if(/^tel:/.test(h))track("contacto",{via:"telefono"});
+    else if(/linkedin\.com/.test(h))track("contacto",{via:"linkedin"});
+    else if(/cv\.html|\.pdf$/.test(h))track("cv-imprimible");
+  },true);
+})();
+</script>
 </body>
 </html>
