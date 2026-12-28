@@ -415,6 +415,12 @@ const DATA = {
     { tag:"GENETEC SECURITY CENTER", t:"Plugins para Genetec", d:"Desarrollo de plugins con el SDK de Genetec: centrales de incendio, supervisión de puestos de operador e intrusión.", stack:["Genetec SDK","C#",".NET"], icon:"◆", wide:true },
   ],
   more: ["Incendio · Aguilera · Notifier · Zettler","Intrusión · Galaxy","Radio TETRA","VoIP · FreePBX · SIP","Llaves CliQ","SNMP","Módulo de incidencias","Power BI"],
+  ai: [
+    ["MCP","Servidor propio que pone las funciones del SDK de PSIM AppVision al alcance de un asistente de IA."],
+    ["Agentes de código","Claude Code y Codex para desarrollar, depurar, hacer ingeniería inversa y documentar."],
+    ["Archivos de contexto","Preparo archivos .md con la estructura y las reglas de cada proyecto para guiar a la IA."],
+    ["Modelos","DeepSeek integrado por API y modelos locales con Ollama."]
+  ],
   education: { t:"Técnico Especialista · FP Informática", c:"Politécnico José Ramón Rodríguez · La Habana · Formación profesional técnica de 4 años (sistema educativo cubano)", when:"2000 — 2004" },
   languages: [["Español","Nativo"],["Inglés","Intermedio · técnico"]],
 };
@@ -451,7 +457,9 @@ const SECTIONS = {
     <div class="skills">${DATA.skills.map(s=>`
       <div class="skill"><h5>${esc(s.n)}</h5>
       <div class="meter">${[1,2,3,4,5].map(k=>`<i class="${k<=s.l?"on":""}"></i>`).join("")}</div>
-      <small>${esc(s.d)}</small></div>`).join("")}</div>`},
+      <small>${esc(s.d)}</small></div>`).join("")}</div>
+    <h2 style="margin-top:28px">IA aplicada al desarrollo</h2><p class="lead">Reviso y pruebo lo que genera la IA antes de entregarlo.</p>
+    <div class="skills">${DATA.ai.map(([t,d])=>`<div class="skill"><h5>${esc(t)}</h5><small>${esc(d)}</small></div>`).join("")}</div>`},
   proyectos: { cam:"CAM-04", title:"Integraciones", body:() => `
     <h2>Integraciones</h2><p class="lead">Conecto sistemas de seguridad de distintos fabricantes para que el operador lo gestione todo desde un único puesto. Una selección:</p>
     <div class="projects">${DATA.projects.map(p=>`
