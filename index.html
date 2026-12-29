@@ -53,6 +53,17 @@ a{color:var(--info)}
 .btn.primary{background:var(--ok);border-color:var(--ok);color:#03140a}
 .btn.primary:hover{filter:brightness(1.1);color:#03140a}
 
+a.btn{color:var(--ink);text-decoration:none;white-space:nowrap}
+a.btn.primary{color:#03140a}
+.topbar .actions{display:flex;gap:8px;margin-left:10px}
+body.simple #modeBtn{margin-left:auto}
+@media (max-width:1100px){.status .hide-sm{display:none}}
+@media (max-width:640px){
+  .topbar{flex-wrap:wrap;row-gap:10px}
+  .topbar .actions{order:1;flex:1 0 100%;margin-left:0}
+  .topbar .actions .btn{flex:1;justify-content:center}
+}
+
 .grid{display:grid;grid-template-columns:300px minmax(0,1fr) 330px;gap:14px;padding:14px 18px;min-height:0;align-content:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .panel>h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
@@ -291,6 +302,10 @@ body.simple #simple{display:block}
 <div class="app">
   <div class="topbar">
     <div class="brand"><div class="hex">AV</div><div>Aismel del Valle<small>CENTRO DE CONTROL · CV v2026</small></div></div>
+    <nav class="actions" aria-label="CV y contacto">
+      <a class="btn" href="Aismel-CV.pdf" target="_blank" rel="noopener">CV en PDF</a>
+      <a class="btn primary" href="#" data-open="contacto">Contactar</a>
+    </nav>
     <div class="status">
       <span class="hide-sm"><span class="led"></span>Servidor online</span>
       <span class="hide-sm"><span class="led warn blink"></span>1 alarma activa</span>
@@ -361,9 +376,6 @@ body.simple #simple{display:block}
 
   <footer>
     <span>© 2026 Aismel del Valle</span>
-    <span class="sp"></span>
-    <a class="btn" href="Aismel-CV.pdf" target="_blank" rel="noopener">CV en PDF</a>
-    <a class="btn primary" href="#" data-open="contacto">Contactar</a>
   </footer>
 </div>
 
