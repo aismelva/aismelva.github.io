@@ -238,7 +238,7 @@ body.simple #modeBtn{margin-left:auto}
 .mock th{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.08em;color:var(--muted);text-align:left;background:var(--panel-2)}
 .mock th,.mock td{padding:8px 12px;border-bottom:1px solid var(--line)}
 .mock tr:last-child td{border-bottom:0}
-.mock .si{color:var(--ok)}.mock .no{color:var(--warn)}
+.mock .si{color:var(--ok)}.mock .no{color:var(--warn)}.mock .mal{color:var(--alarm)}
 .more{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .more>span{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
 .more .chips{margin:0}
@@ -501,6 +501,12 @@ const DATA = {
       hice:["Desarrollo de una aplicación de escritorio en C# y WPF.","Conexión con la API de Dahua DSS y con la plataforma externa.","Comparación de ambos sistemas antes de aplicar ningún cambio.","Alta y actualización de personas en DSS."],
       flow:[["ORIGEN",["Plataforma externa"]],["MI PARTE",["Aplicación C#","Comparación"],1],["PLATAFORMA",["Dahua DSS"]],["DESTINO",["Control de accesos"]]],
       aporta:"Las altas y los cambios llegan a Dahua DSS desde una sola aplicación, revisados antes de aplicarse." },
+    { own:true, tag:"AUTOMATIZACIÓN", t:"Monitor de documentación CAE", d:"Aplicación que reúne el estado documental de los trabajadores, avisa de los cambios y prepara el correo con las incidencias.", stack:["C#",".NET 10","WPF","WebView2","JavaScript"], icon:"▤", wide:true,
+      reto:"Saber qué trabajadores tienen al día su documentación de prevención (CAE) sin revisar uno a uno los listados de una web.",
+      hice:["Desarrollo de una aplicación de escritorio en C# y WPF.","Lectura de los listados web con la sesión del propio usuario.","Tabla única con filtros y semáforo por trabajador y contrato.","Actualización en segundo plano y avisos con lo que ha cambiado desde la lectura anterior.","Correo con las incidencias preparado en Outlook, para revisarlo antes de enviarlo.","Credenciales cifradas en el equipo y entrega en un único ejecutable."],
+      flow:[["ORIGEN",["Listados web"]],["DESARROLLO",["Lectura","Comparación"],1],["RESULTADO",["Tabla y avisos","Correo preparado"]],["DESTINO",["Responsable"]]],
+      mock:{ head:["Trabajador","Contrato","Estado","Documento pendiente"], rows:[["Trabajador A","Contrato 1","Verde","—"],["Trabajador B","Contrato 1","Ámbar","Reconocimiento médico (caduca pronto)"],["Trabajador C","Contrato 2","Rojo","Formación en prevención (no aportada)"]] },
+      aporta:"El responsable ve de un vistazo qué falta y qué ha cambiado, y tiene el aviso listo para enviar." },
   ],
   more: ["Incendio · Aguilera · Notifier · Zettler","Intrusión · Galaxy","Radio TETRA","VoIP · FreePBX · SIP","Llaves CliQ","SNMP","Módulo de incidencias","Power BI"],
   ai: [
@@ -550,9 +556,10 @@ const SECTIONS = {
     <div class="skills">${DATA.ai.map(([t,d])=>`<div class="skill"><h5>${esc(t)}</h5><small>${esc(d)}</small></div>`).join("")}</div>`},
   proyectos: { cam:"CAM-04", title:"Integraciones", body:() => `
     <h2>Integraciones</h2><p class="lead">Junto a mi equipo, conecto sistemas de seguridad de distintos fabricantes con PSIM AppVision y Genetec Security Center, para que el operador lo gestione todo desde un único puesto. Una selección:</p>
-    <div class="projects">${DATA.projects.map((p,i)=>`
-      <div class="proj ${p.wide?"wide":""}"><span class="tag">${p.icon||""} ${esc(p.tag)}</span><h5>${esc(p.t)}</h5><p>${esc(p.d)}</p>${chips(p.stack)}<button class="go" data-proj="${i}" aria-label="Ver ficha: ${esc(p.t)}">Ver ficha →</button></div>`).join("")}</div>
-    <div class="more"><span>También he integrado</span>${chips(DATA.more)}</div>`},
+    <div class="projects">${tarjetas(p=>!p.own)}</div>
+    <div class="more"><span>También he integrado</span>${chips(DATA.more)}</div>
+    <h2 style="margin-top:28px">Herramientas propias</h2><p class="lead">Cuando una tarea se repite, la convierto en una aplicación.</p>
+    <div class="projects">${tarjetas(p=>p.own)}</div>`},
   formacion: { cam:"CAM-05", title:"Formación", body:() => `
     <h2>Formación</h2><p class="lead">Base técnica y aprendizaje continuo en el día a día.</p>
     <div class="job"><div class="when"><b>${esc(DATA.education.when)}</b>La Habana</div>
@@ -568,16 +575,21 @@ const SECTIONS = {
     </div>`},
 };
 
+/* Tarjetas del portfolio que cumplen un filtro (el índice es el de DATA.projects) */
+const tarjetas = cuales => DATA.projects.map((p,i)=>!cuales(p)?"":`
+      <div class="proj ${p.wide?"wide":""}"><span class="tag">${p.icon||""} ${esc(p.tag)}</span><h5>${esc(p.t)}</h5><p>${esc(p.d)}</p>${chips(p.stack)}<button class="go" data-proj="${i}" aria-label="Ver ficha: ${esc(p.t)}">Ver ficha →</button></div>`).join("");
+
 /* Ficha de una integración */
+const SEMAFORO = {Permitido:"si",Verde:"si",Denegado:"no","Ámbar":"no",Rojo:"mal"};
 const ficha = p => `<div class="ficha">
-    <button class="back" data-back>← Todas las integraciones</button>
+    <button class="back" data-back>← ${p.own?"Integraciones y herramientas":"Todas las integraciones"}</button>
     <h2>${esc(p.t)}</h2><p class="lead">${esc(p.tag)}</p>
     <h3>El reto</h3><p>${esc(p.reto)}</p>
     <h3>Qué hice</h3><ul>${p.hice.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
     <h3>Cómo encaja</h3>
     <div class="flow">${p.flow.map(([t,n,mine])=>`<div class="st ${mine?"mine":""}"><small>${esc(t)}</small>${n.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`).join('<div class="ar" aria-hidden="true"></div>')}</div>
     <p class="nota">Esquema simplificado.</p>
-    ${p.mock?`<h3>Ejemplo</h3><div class="mock"><table><thead><tr>${p.mock.head.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${p.mock.rows.map(r=>`<tr>${r.map(x=>`<td class="${x==="Permitido"?"si":x==="Denegado"?"no":""}">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="nota">Recreación ilustrativa con datos ficticios. No es una pantalla real.</p>`:""}
+    ${p.mock?`<h3>Ejemplo</h3><div class="mock"><table><thead><tr>${p.mock.head.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${p.mock.rows.map(r=>`<tr>${r.map(x=>`<td class="${SEMAFORO[x]||""}">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="nota">Recreación ilustrativa con datos ficticios. No es una pantalla real.</p>`:""}
     <h3>Qué aporta</h3><p>${esc(p.aporta)}</p>
     <h3>Tecnología</h3>${chips(p.stack)}
   </div>`;
