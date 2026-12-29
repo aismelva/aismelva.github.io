@@ -53,10 +53,11 @@ a{color:var(--info)}
 .btn.primary{background:var(--ok);border-color:var(--ok);color:#03140a}
 .btn.primary:hover{filter:brightness(1.1);color:#03140a}
 
-.grid{display:grid;grid-template-columns:300px 1fr 330px;gap:14px;padding:14px 18px;min-height:0}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr) 330px;gap:14px;padding:14px 18px;min-height:0;align-content:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .panel>h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
-.panel>h3 span{color:var(--dim)}
+.panel>h3{gap:10px}
+.panel>h3 span{color:var(--dim);white-space:nowrap}
 .col{display:flex;flex-direction:column;gap:14px;min-height:0}
 
 /* ---------- Operator card ---------- */
@@ -140,6 +141,18 @@ a{color:var(--info)}
 .ev.warn{border-color:var(--warn)}.ev.warn .lvl{color:var(--warn)}
 .ev.alarm{border-color:var(--alarm)}.ev.alarm .lvl{color:var(--alarm)}
 
+/* En portátiles, dos cámaras por fila para que los textos no se pisen */
+@media (max-width:1500px){.wall{grid-template-columns:repeat(2,1fr)}}
+/* El registro no estira la rejilla: ocupa el alto de las otras columnas y hace scroll por dentro */
+.events{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+@media (min-width:1201px){
+  .col.right{position:relative}
+  .col.right>.panel{position:absolute;inset:0}
+  .events{min-height:0;-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+  .col.center>.panel:last-child,.col:first-child>.panel:last-child{flex:1}
+  .col.center .gantt{flex:1;align-content:space-evenly}
+}
+
 /* ---------- Modals ---------- */
 .modal{position:fixed;inset:0;z-index:40;background:rgba(2,4,9,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:18px}
 .modal.open{display:flex}
@@ -188,6 +201,33 @@ a{color:var(--info)}
 .proj p{color:#b9c6dc;font-size:13px}
 .proj .chips{margin-top:auto;padding-top:6px}
 .proj.wide{grid-column:1/-1;border-color:var(--line-2);background:linear-gradient(90deg,var(--ok-soft),var(--panel-2) 60%)}
+.proj{position:relative;transition:border-color .15s}
+.proj:hover,.proj:focus-within{border-color:var(--ok)}
+.proj .go{align-self:flex-start;margin-top:6px;font-size:12px;font-weight:600;color:var(--ok)}
+.proj .go::after{content:"";position:absolute;inset:0;border-radius:10px}
+.back{font-size:12px;font-weight:600;color:var(--ok);margin-bottom:14px}
+.back:hover{text-decoration:underline}
+.ficha h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ok);margin:22px 0 8px}
+.ficha p{color:#c3cfe3}
+.ficha ul{padding-left:18px;color:#c3cfe3}
+.ficha li{margin-bottom:4px}
+.ficha li::marker{color:var(--ok)}
+.flow{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:16px}
+.flow .st{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}
+.flow .st>small{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--muted);text-align:center}
+.flow .st span{border:1px solid var(--line-2);border-radius:8px;background:var(--panel-2);padding:8px 6px;text-align:center;font-size:12.5px;font-weight:600}
+.flow .st.mine span{border-color:var(--ok);background:var(--ok-soft)}
+.flow .ar{flex:0 0 34px;align-self:center;height:2px;margin:16px 5px 0;background:var(--line-2);position:relative}
+.flow .ar::before{content:"";position:absolute;right:-1px;top:-3px;border-left:6px solid var(--line-2);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.flow .ar::after{content:"";position:absolute;top:-2px;left:0;width:6px;height:6px;border-radius:50%;background:var(--ok);animation:pkt 1.8s linear infinite}
+@keyframes pkt{0%{left:0;opacity:0}15%,80%{opacity:1}100%{left:26px;opacity:0}}
+.nota{font-size:11.5px;color:var(--muted)!important;margin-top:8px}
+.mock{border:1px solid var(--line-2);border-radius:10px;overflow-x:auto;background:var(--bg)}
+.mock table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:480px}
+.mock th{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.08em;color:var(--muted);text-align:left;background:var(--panel-2)}
+.mock th,.mock td{padding:8px 12px;border-bottom:1px solid var(--line)}
+.mock tr:last-child td{border-bottom:0}
+.mock .si{color:var(--ok)}.mock .no{color:var(--warn)}
 .more{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .more>span{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
 .more .chips{margin:0}
@@ -215,13 +255,18 @@ body.simple .grid,body.simple .status{display:none}
 body.simple #simple{display:block}
 
 /* ---------- Responsive ---------- */
-@media (max-width:1200px){.grid{grid-template-columns:270px 1fr}.col.right{grid-column:1/-1}.events{max-height:320px}}
+@media (max-width:1200px){.grid{grid-template-columns:270px minmax(0,1fr)}.col.right{grid-column:1/-1}.events{max-height:320px}}
 @media (max-width:820px){
-  .grid{grid-template-columns:1fr;padding:12px}
+  .grid{grid-template-columns:minmax(0,1fr);padding:12px}
+  .panel>h3 span{white-space:normal;text-align:right}
   .col.center{order:-1}
   .wall{grid-template-columns:repeat(2,1fr)}
   .status .hide-sm{display:none}
   .job{grid-template-columns:1fr;gap:4px}
+  .flow{flex-direction:column}
+  .flow .ar{flex:0 0 22px;width:2px;height:22px;margin:6px 0}
+  .flow .ar::before{right:-3px;top:auto;bottom:-1px;border-top:6px solid var(--line-2);border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:0}
+  .flow .ar::after{display:none}
   .topbar{padding:10px 12px}
 }
 @media (max-width:480px){.wall{grid-template-columns:1fr}.brand small{display:none}}
@@ -266,7 +311,7 @@ body.simple #simple{display:block}
         </div>
       </div>
       <div class="panel">
-        <h3>Mapa de sitios <span>2 sitios · 5 nodos</span></h3>
+        <h3>Mapa de sitios <span>5 nodos</span></h3>
         <div class="map">
           <svg viewBox="0 0 280 150" aria-label="Mapa: La Habana y Madrid">
             <defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#14203a" stroke-width=".6"/></pattern></defs>
@@ -317,7 +362,7 @@ body.simple #simple{display:block}
   <footer>
     <span>© 2026 Aismel del Valle</span>
     <span class="sp"></span>
-    <a class="btn" href="cv.html" target="_blank" rel="noopener">CV imprimible</a>
+    <a class="btn" href="Aismel-CV.pdf" target="_blank" rel="noopener">CV en PDF</a>
     <a class="btn primary" href="#" data-open="contacto">Contactar</a>
   </footer>
 </div>
@@ -366,11 +411,13 @@ const DATA = {
   about: "Técnico IT versátil con más de una década moviéndome entre sistemas, redes, soporte y programación. Esa mezcla es mi fortaleza: entiendo la infraestructura, escribo el código que la conecta y hablo el idioma del usuario. Hoy implanto integraciones de seguridad sobre plataformas PSIM y trabajo a diario con inteligencia artificial para desarrollar, automatizar y documentar más rápido. Si algo se repite, lo automatizo; si funciona, lo documento.",
   jobs: [
     { co:"Exceltic", client:"para Prosegur", pos:"Técnico de Implantación", when:"02/2023 — hoy", where:"Madrid", now:true,
-      do:["Implantación, configuración y pruebas funcionales de desarrollos, scripts y automatizaciones sobre PSIM AppVision y Genetec.",
+      do:["Desarrollo de plugins en C# / .NET con el SDK de Genetec Security Center: incendio, intrusión y supervisión de puestos de operador.",
+          "Integraciones en C# de videovigilancia (Hikvision, Axis), control de accesos (Dorlet) y detección perimetral (V-Alert).",
+          "Implantación, configuración y pruebas funcionales de desarrollos, scripts y automatizaciones sobre PSIM AppVision y Genetec.",
           "Validación técnica y testing de entregas, coordinando equipo de desarrollo y cliente final.",
           "Toma de requisitos directamente con el cliente y ajuste de la solución técnica.",
           "Apoyo al jefe de proyecto: reuniones, documentación de avances y coordinación de entregas."],
-      stack:["C#","PSIM AppVision","Genetec","VPN","FreePBX","SharePoint","Teams"] },
+      stack:["C#",".NET","WPF","PSIM AppVision","Genetec","VPN","FreePBX","SharePoint","Teams"] },
     { co:"Vodafone", pos:"Soporte Técnico / Administrativo", when:"04/2022 — 01/2023", where:"Madrid",
       do:["Mantenimiento de las soluciones hardware/software del showroom de empresa.",
           "Tours guiados a clientes presentando soluciones tecnológicas y su aplicación real.",
@@ -399,7 +446,7 @@ const DATA = {
     { n:"PSIM AppVision", l:4, d:"Implantación, pruebas, integraciones" },
     { n:"VMS · Genetec Security Center", l:4, d:"Desarrollo de plugins e integraciones con su SDK" },
     { n:"Desarrollo .NET · C# · PowerShell", l:4, d:"Scripts y herramientas propias" },
-    { n:"Ingeniería inversa", l:4, d:"Análisis de software, protocolos y APIs sin documentar para integrarlos" },
+    { n:"Ingeniería inversa", l:4, d:"Análisis de protocolos e interfaces para poder integrarlos" },
     { n:"IA aplicada", l:4, d:"Desarrollo, automatización y documentación asistidos por IA" },
     { n:"Helpdesk N1/N2 · Ticketing", l:5, d:"Diagnóstico y resolución" },
     { n:"Redes LAN/WAN · VPN", l:4, d:"Switching, conectividad" },
@@ -407,14 +454,33 @@ const DATA = {
     { n:"Linux (Debian)", l:3, d:"Administración básica-media" },
     { n:"M365 · Intune · Google Workspace", l:4, d:"Gestión de entornos colaborativos" },
   ],
-  /* ✏️ PORTFOLIO — destacadas (grandes) + Genetec + resto en una línea */
+  /* ✏️ PORTFOLIO — cada tarjeta abre su ficha.
+     reto / hice / aporta: textos · flow: esquema [título, [cajas], ¿es tu parte?] · mock: tabla de ejemplo (siempre con datos ficticios)
+     No publicar aquí código, capturas ni datos reales de clientes. */
   projects: [
-    { tag:"VIDEOVIGILANCIA", t:"Integración de NVR y cámaras", d:"Cámaras, grabaciones y eventos de vídeo gestionados desde la plataforma de seguridad: secuencias, salvos y permisos de vídeo.", stack:["Hikvision","Axis","C#"], icon:"◉" },
-    { tag:"CONTROL DE ACCESO", t:"Integración Dorlet", d:"Consulta de accesos, importación de perfiles y derechos de personas, sincronizados con la plataforma de seguridad.", stack:["Dorlet","C#","WPF"], icon:"⌂" },
-    { tag:"PERIMETRAL", t:"Detección perimetral V-Alert", d:"Alarmas de intrusión perimetral integradas para que el operador las vea y gestione en un único puesto.", stack:["V-Alert","C#"], icon:"▦" },
-    { tag:"GENETEC SECURITY CENTER", t:"Plugins para Genetec", d:"Desarrollo de plugins con el SDK de Genetec: centrales de incendio, supervisión de puestos de operador e intrusión.", stack:["Genetec SDK","C#",".NET"], icon:"◆", wide:true },
+    { tag:"GENETEC SECURITY CENTER", t:"Plugins para Genetec", d:"Desarrollo de plugins con el SDK de Genetec: centrales de incendio, supervisión de puestos de operador e intrusión.", stack:["Genetec SDK","C#",".NET"], icon:"◆", wide:true,
+      reto:"Llevar a Genetec Security Center sistemas de incendio e intrusión, para que el operador los atienda en la misma plataforma que el vídeo.",
+      hice:["Desarrollo de los plugins en C# / .NET con el SDK de Genetec.","Integración de centrales de incendio e intrusión.","Supervisión de los puestos de operador.","Pruebas funcionales y validación antes de la entrega."],
+      flow:[["ORIGEN",["Incendio","Intrusión","Puestos"]],["MI PARTE",["Plugin C#"],1],["PLATAFORMA",["Genetec"]],["DESTINO",["Operador"]]],
+      aporta:"Las alarmas de incendio e intrusión y el estado de los puestos llegan a la plataforma con la que ya trabaja el operador." },
+    { tag:"CONTROL DE ACCESO", t:"Integración Dorlet", d:"Consulta de accesos, importación de perfiles y derechos de personas, sincronizados con la plataforma de seguridad.", stack:["Dorlet","C#","WPF"], icon:"⌂",
+      reto:"Disponer en la plataforma de seguridad de los datos del control de accesos: quién es cada persona, qué perfil tiene y por dónde puede pasar.",
+      hice:["Desarrollo de la integración en C#, con interfaz en WPF.","Consulta de accesos desde la plataforma.","Importación de perfiles y de derechos de personas."],
+      flow:[["ORIGEN",["Dorlet"]],["MI PARTE",["Integración C#","Interfaz WPF"],1],["PLATAFORMA",["Seguridad"]],["DESTINO",["Operador"]]],
+      mock:{ head:["Hora","Persona","Perfil","Puerta","Resultado"], rows:[["08:02","Persona A","Empleado","Entrada principal","Permitido"],["08:05","Persona B","Visita","Sala técnica","Denegado"],["08:11","Persona C","Mantenimiento","Sala técnica","Permitido"]] },
+      aporta:"El operador consulta los accesos y los derechos de cada persona desde la plataforma de seguridad." },
+    { tag:"VIDEOVIGILANCIA", t:"Integración de NVR y cámaras", d:"Cámaras, grabaciones y eventos de vídeo gestionados desde la plataforma de seguridad: secuencias, salvos y permisos de vídeo.", stack:["Hikvision","Axis","C#"], icon:"◉",
+      reto:"Manejar equipos de vídeo de distintos fabricantes de la misma forma, sin que el operador dependa de la marca de cada cámara.",
+      hice:["Desarrollo en C# de la integración de NVR y cámaras Hikvision y Axis.","Acceso a cámaras, grabaciones y eventos de vídeo.","Secuencias, salvos y permisos de vídeo."],
+      flow:[["ORIGEN",["Hikvision","Axis"]],["MI PARTE",["Integración C#"],1],["PLATAFORMA",["Seguridad"]],["DESTINO",["Operador"]]],
+      aporta:"Vídeo en directo, grabaciones y eventos se gestionan desde un mismo sitio, con permisos." },
+    { tag:"PERIMETRAL", t:"Detección perimetral V-Alert", d:"Alarmas de intrusión perimetral integradas para que el operador las vea y gestione en un único puesto.", stack:["V-Alert","C#"], icon:"▦",
+      reto:"Que una intrusión en el perímetro llegue al operador como una alarma más, sin tener que vigilar otra aplicación.",
+      hice:["Desarrollo en C# de la integración con V-Alert.","Recepción de las alarmas de intrusión perimetral.","Gestión de esas alarmas desde el puesto del operador."],
+      flow:[["ORIGEN",["V-Alert"]],["MI PARTE",["Integración C#"],1],["PLATAFORMA",["Seguridad"]],["DESTINO",["Operador"]]],
+      aporta:"El operador ve y gestiona las alarmas del perímetro en un único puesto." },
   ],
-  more: ["Incendio · Aguilera · Notifier · Zettler","Intrusión · Galaxy","Radio TETRA","VoIP · FreePBX · SIP","Llaves CliQ","SNMP","Módulo de incidencias","Power BI"],
+  more: ["Incendio · Aguilera · Notifier · Zettler","Intrusión · Galaxy","Control de accesos · Dahua DSS","Radio TETRA","VoIP · FreePBX · SIP","Llaves CliQ","SNMP","Módulo de incidencias","Power BI"],
   ai: [
     ["MCP","Creación de un servidor (Model Context Protocol) que permite a un asistente de IA usar las funciones de un SDK."],
     ["Agentes de código","Claude Code y Codex para desarrollar, depurar, hacer ingeniería inversa y documentar."],
@@ -462,8 +528,8 @@ const SECTIONS = {
     <div class="skills">${DATA.ai.map(([t,d])=>`<div class="skill"><h5>${esc(t)}</h5><small>${esc(d)}</small></div>`).join("")}</div>`},
   proyectos: { cam:"CAM-04", title:"Integraciones", body:() => `
     <h2>Integraciones</h2><p class="lead">Conecto sistemas de seguridad de distintos fabricantes para que el operador lo gestione todo desde un único puesto. Una selección:</p>
-    <div class="projects">${DATA.projects.map(p=>`
-      <div class="proj ${p.wide?"wide":""}"><span class="tag">${p.icon||""} ${esc(p.tag)}</span><h5>${esc(p.t)}</h5><p>${esc(p.d)}</p>${chips(p.stack)}</div>`).join("")}</div>
+    <div class="projects">${DATA.projects.map((p,i)=>`
+      <div class="proj ${p.wide?"wide":""}"><span class="tag">${p.icon||""} ${esc(p.tag)}</span><h5>${esc(p.t)}</h5><p>${esc(p.d)}</p>${chips(p.stack)}<button class="go" data-proj="${i}" aria-label="Ver ficha: ${esc(p.t)}">Ver ficha →</button></div>`).join("")}</div>
     <div class="more"><span>También he integrado</span>${chips(DATA.more)}</div>`},
   formacion: { cam:"CAM-05", title:"Formación", body:() => `
     <h2>Formación</h2><p class="lead">Base técnica y aprendizaje continuo en el día a día.</p>
@@ -476,9 +542,23 @@ const SECTIONS = {
       ${DATA.phone?`<a href="tel:${esc(DATA.phone.replace(/\s/g,""))}"><small>TELÉFONO</small>${esc(DATA.phone)}</a>`:""}
       ${DATA.linkedin?`<a href="${esc(DATA.linkedin)}" target="_blank" rel="noopener"><small>LINKEDIN</small>Ver perfil</a>`:""}
       ${DATA.github?`<a href="${esc(DATA.github)}" target="_blank" rel="noopener"><small>GITHUB</small>Ver código</a>`:""}
-      <a href="CV-Aismel-del-Valle.pdf" download target="_blank" rel="noopener"><small>DESCARGA</small>CV en PDF</a>
+      <a href="Aismel-CV.pdf" download target="_blank" rel="noopener"><small>DESCARGA</small>CV en PDF</a>
     </div>`},
 };
+
+/* Ficha de una integración */
+const ficha = p => `<div class="ficha">
+    <button class="back" data-back>← Todas las integraciones</button>
+    <h2>${esc(p.t)}</h2><p class="lead">${esc(p.tag)}</p>
+    <h3>El reto</h3><p>${esc(p.reto)}</p>
+    <h3>Qué hice</h3><ul>${p.hice.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <h3>Cómo encaja</h3>
+    <div class="flow">${p.flow.map(([t,n,mine])=>`<div class="st ${mine?"mine":""}"><small>${esc(t)}</small>${n.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`).join('<div class="ar" aria-hidden="true"></div>')}</div>
+    <p class="nota">Esquema simplificado.</p>
+    ${p.mock?`<h3>Ejemplo</h3><div class="mock"><table><thead><tr>${p.mock.head.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${p.mock.rows.map(r=>`<tr>${r.map(x=>`<td class="${x==="Permitido"?"si":x==="Denegado"?"no":""}">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="nota">Recreación ilustrativa con datos ficticios. No es una pantalla real.</p>`:""}
+    <h3>Qué aporta</h3><p>${esc(p.aporta)}</p>
+    <h3>Tecnología</h3>${chips(p.stack)}
+  </div>`;
 
 /* Camera previews */
 const PREVIEWS = {
@@ -549,10 +629,26 @@ function open(k, job){
   track("seccion",{nombre:k});
   log("info","OPERADOR",`Cámara ${s.cam} (${s.title}) ampliada en monitor principal.`);
 }
+function openProj(i){
+  const p = DATA.projects[i]; if (!p) return;
+  if (!$("#viewer").classList.contains("open")) lastFocus = document.activeElement;
+  $("#vcam").textContent = "CAM-04"; $("#vtitle").textContent = `· ${ZONES.proyectos} · ${p.t}`;
+  $("#vbody").innerHTML = ficha(p);
+  $("#viewer").classList.add("open"); $("#viewer .sheet").scrollTop = 0; $("#vclose").focus();
+  mark("proyectos");
+  track("ficha",{nombre:p.t});
+  log("info","LABORATORIO",`Ficha abierta: ${p.t}.`);
+}
 function closeViewer(){ $("#viewer").classList.remove("open"); lastFocus && lastFocus.focus(); }
 $("#vclose").onclick = closeViewer;
 $("#viewer").onclick = e => { if (e.target.id === "viewer") closeViewer(); };
 document.addEventListener("click", e => {
+  const pr = e.target.closest("[data-proj]"); if (pr) { openProj(+pr.dataset.proj); return; }
+  if (e.target.closest("[data-back]")) {
+    if (document.body.classList.contains("simple")) closeViewer();
+    else { $("#vtitle").textContent = `· ${ZONES.proyectos} · ${SECTIONS.proyectos.title}`; $("#vbody").innerHTML = SECTIONS.proyectos.body(); $("#viewer .sheet").scrollTop = 0; $("#vclose").focus(); }
+    return;
+  }
   const t = e.target.closest("[data-open]"); if (!t) return;
   e.preventDefault();
   if (document.body.classList.contains("simple")) { const i = Object.keys(SECTIONS).indexOf(t.dataset.open); document.querySelectorAll("#simple section")[i]?.scrollIntoView({behavior:"smooth"}); return; }
@@ -579,7 +675,7 @@ const FEED = [
   ["ok","CLIENTE","Requisitos tomados en reunión y traducidos a solución técnica.","experiencia"],
   ["info","VMS","Nueva integración operativa: vídeo, accesos y perimetral en un único puesto de operador.","proyectos"],
   ["warn","DISPONIBILIDAD","El candidato sigue disponible. Esta situación podría cambiar.","contacto"],
-  ["warn","INTEGRACIÓN","API sin documentar detectada → analizada con ingeniería inversa e integrada.","skills"],
+  ["warn","INTEGRACIÓN","Protocolo poco documentado → analizado, documentado e integrado.","skills"],
   ["ok","IA","Tarea de días resuelta en horas con ayuda de IA. Revisada, probada y documentada.","skills"],
   ["ok","RED","Diagnóstico LAN/WAN completado. Conectividad restablecida.","skills"],
   ["info","TESTING","Entrega validada antes de llegar al cliente final.","experiencia"],
